@@ -1,41 +1,26 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { X } from 'lucide-react-native';
-import { useEffect, useRef } from 'react';
+import { Maximize, X } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 export default function VideoPlayer() {
   const router = useRouter();
   const { videoUrl, title } = useLocalSearchParams();
-  
-  // Ref to attempt auto-fullscreen on web
-  const iframeRef = useRef<any>(null);
+  const [showHint, setShowHint] = useState(true);
 
+  // Hide the warning banner after 7 seconds
   useEffect(() => {
-    // Attempt to force fullscreen on web browsers
-    if (Platform.OS === 'web' && iframeRef.current) {
-      try {
-        if (iframeRef.current.requestFullscreen) {
-          iframeRef.current.requestFullscreen().catch((err: any) => {
-            console.log("Auto-fullscreen blocked by browser (requires user tap):", err);
-          });
-        } else if (iframeRef.current.webkitRequestFullscreen) { /* Safari */
-          iframeRef.current.webkitRequestFullscreen();
-        }
-      } catch (error) {
-        console.log("Fullscreen error:", error);
-      }
-    }
-  }, [videoUrl]);
+    const timer = setTimeout(() => setShowHint(false), 7000);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <View style={styles.container}>
       {videoUrl ? (
         Platform.OS === 'web' ? (
-          // 👇 FIXED: Replaced absoluteFillObject with manual absolute positioning
           <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
             <iframe
-              ref={iframeRef}
               src={videoUrl as string}
               style={{ width: '100%', height: '100%', border: 'none' }}
               allowFullScreen
@@ -57,13 +42,25 @@ export default function VideoPlayer() {
         <Text style={{ color: 'white', alignSelf: 'center' }}>No video URL provided.</Text>
       )}
 
+      {/* Top Bar */}
       <View style={styles.overlay} pointerEvents="box-none">
         <TouchableOpacity style={styles.closeButton} onPress={() => router.back()}>
           <X color="#fff" size={24} />
         </TouchableOpacity>
-
         <Text style={styles.title} numberOfLines={1}>{title}</Text>
       </View>
+
+      {/* 👇 Warning Banner to avoid redirect ads 👇 */}
+      {showHint && (
+        <View style={styles.hintContainer} pointerEvents="none">
+          <View style={styles.hintBox}>
+            <Maximize color="#fff" size={28} />
+            <Text style={styles.hintText}>
+              Tap the Fullscreen button in the video corner to prevent pop-up ads!
+            </Text>
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -72,13 +69,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#000' },
   webview: { flex: 1, backgroundColor: '#000' },
   overlay: {
-    // 👇 FIXED: Replaced absoluteFillObject with manual absolute positioning
-    position: 'absolute', 
-    top: 0, 
-    left: 0, 
-    right: 0, 
-    bottom: 0,
-    zIndex: 10,
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10,
   },
   closeButton: { 
     position: 'absolute', top: 20, left: 20, 
@@ -87,5 +78,27 @@ const styles = StyleSheet.create({
   title: { 
     position: 'absolute', top: 30, left: 70, right: 20, 
     color: '#fff', fontSize: 16, fontWeight: 'bold' 
+  },
+  hintContainer: {
+    position: 'absolute', top: 80, left: 20, right: 20, alignItems: 'center', zIndex: 20
+  },
+  hintBox: {
+    backgroundColor: 'rgba(240, 0, 50, 0.95)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 15,
+    borderRadius: 12,
+    gap: 15,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+  },
+  hintText: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: 'bold',
+    flex: 1,
+    lineHeight: 18
   }
 });

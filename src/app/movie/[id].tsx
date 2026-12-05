@@ -124,30 +124,25 @@ export default function MediaDetails() {
     if (trailerKey) router.push({ pathname: '/movie/player', params: { youtubeId: trailerKey, title: media.title || media.name } });
   };
 
-  // 👇 UPDATED TO USE VIDSRC.TO AND SAVE WATCH HISTORY 👇
+  // 👇 UPDATED TO USE VIDLINK AND SAVE WATCH HISTORY 👇
   const handlePlayFullMovie = async (seasonNum?: number, epNum?: number) => {
     try {
       // 1. Save to Watch History
       const historyJson = await AsyncStorage.getItem('@watch_history');
       let history = historyJson ? JSON.parse(historyJson) : [];
-      
-      // Remove if it already exists so we can move it to the top
       history = history.filter((h: any) => h.id !== media.id);
-      
-      // Add new item to the top with timestamp
       history.unshift({ ...media, media_type: type, watchedAt: Date.now() });
-      
-      // Keep only the last 20 items
       history = history.slice(0, 20);
-      
       await AsyncStorage.setItem('@watch_history', JSON.stringify(history));
 
-      // 2. Build URL using VidSrc.to and navigate
+      // 2. Build VidLink URL and navigate
       let url = '';
+      const params = `?autoplay=true&title=false&poster=false&primaryColor=F00032&player=jw`;
+
       if (type === 'tv' && seasonNum && epNum) {
-        url = `https://vidsrc.to/embed/tv/${media.id}/${seasonNum}/${epNum}`;
+        url = `https://vidlink.pro/tv/${media.id}/${seasonNum}/${epNum}${params}`;
       } else {
-        url = `https://vidsrc.to/embed/movie/${media.id}`;
+        url = `https://vidlink.pro/movie/${media.id}${params}`;
       }
 
       router.push({ 
