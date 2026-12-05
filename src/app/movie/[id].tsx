@@ -9,6 +9,9 @@ import { useTheme } from '../../context/ThemeContext';
 const API_KEY = '2a8be055490d46c1bd52f6befac96d9d'; 
 const { width } = Dimensions.get('window');
 
+// 👇 REPLACE THIS WITH YOUR LAPTOP'S ACTUAL IP AND PORT
+const CINEPRO_URL = 'http://192.168.0.100:3000'; 
+
 export default function MediaDetails() {
   const { id, type = 'movie' } = useLocalSearchParams(); 
   const router = useRouter();
@@ -124,8 +127,10 @@ export default function MediaDetails() {
     if (trailerKey) router.push({ pathname: '/movie/player', params: { youtubeId: trailerKey, title: media.title || media.name } });
   };
 
-  // 👇 UPDATED TO USE VIDLINK AND SAVE WATCH HISTORY 👇
+  // 👇 CONNECTING TO CINEPRO 👇
   const handlePlayFullMovie = async (seasonNum?: number, epNum?: number) => {
+    showToast('Finding stream...');
+
     try {
       // 1. Save to Watch History
       const historyJson = await AsyncStorage.getItem('@watch_history');
@@ -135,25 +140,38 @@ export default function MediaDetails() {
       history = history.slice(0, 20);
       await AsyncStorage.setItem('@watch_history', JSON.stringify(history));
 
-      // 2. Build VidLink URL and navigate
-      let url = '';
-      const params = `?autoplay=true&title=false&poster=false&primaryColor=F00032&player=jw`;
-
+      // 2. Fetch from CinePro
+      let apiUrl = '';
       if (type === 'tv' && seasonNum && epNum) {
-        url = `https://vidlink.pro/tv/${media.id}/${seasonNum}/${epNum}${params}`;
+        apiUrl = `${CINEPRO_URL}/tv/${media.id}/${seasonNum}/${epNum}`;
       } else {
-        url = `https://vidlink.pro/movie/${media.id}${params}`;
+        apiUrl = `${CINEPRO_URL}/movie/${media.id}`;
       }
 
-      router.push({ 
-        pathname: '/movie/player', 
-        params: { 
-          videoUrl: url, 
-          title: media.title || media.name 
-        } 
-      });
+      console.log("Fetching from CinePro:", apiUrl);
+      const response = await fetch(apiUrl);
+      const data = await response.json();
+
+      // CinePro usually returns an object with a "sources" array or a direct array
+      const sources = data.sources || data;
+      
+      if (sources && sources.length > 0) {
+        // Grab the highest quality stream (usually the first one)
+        const streamUrl = sources[0].url; 
+
+        router.push({ 
+          pathname: '/movie/player', 
+          params: { 
+            videoUrl: streamUrl, 
+            title: media.title || media.name 
+          } 
+        });
+      } else {
+        showToast('No streams found for this movie.');
+      }
     } catch (error) {
-      console.error("Error saving history:", error);
+      console.error("CinePro Error:", error);
+      showToast('Failed to connect to server.');
     }
   };
 
