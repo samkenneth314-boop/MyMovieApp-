@@ -9,7 +9,7 @@ import { useTheme } from '../../context/ThemeContext';
 const API_KEY = '2a8be055490d46c1bd52f6befac96d9d'; 
 const { width } = Dimensions.get('window');
 
-// 👇 PASTE YOUR NGROK LINK HERE (Make sure there is no trailing slash at the end)
+// 👇 YOUR NGROK URL 👇
 const CINEPRO_URL = 'https://april-strongbox-subway.ngrok-free.dev'; 
 
 export default function MediaDetails() {
@@ -127,7 +127,7 @@ export default function MediaDetails() {
     if (trailerKey) router.push({ pathname: '/movie/player', params: { youtubeId: trailerKey, title: media.title || media.name } });
   };
 
-  // 👇 CONNECTING TO CINEPRO 👇
+  // 👇 UPDATED TO CONNECT TO CINEPRO WITH NGROK HEADER 👇
   const handlePlayFullMovie = async (seasonNum?: number, epNum?: number) => {
     showToast('Finding stream...');
 
@@ -140,7 +140,7 @@ export default function MediaDetails() {
       history = history.slice(0, 20);
       await AsyncStorage.setItem('@watch_history', JSON.stringify(history));
 
-      // 2. Fetch from CinePro
+      // 2. Build CinePro API URL
       let apiUrl = '';
       if (type === 'tv' && seasonNum && epNum) {
         apiUrl = `${CINEPRO_URL}/tv/${media.id}/${seasonNum}/${epNum}`;
@@ -149,14 +149,23 @@ export default function MediaDetails() {
       }
 
       console.log("Fetching from CinePro:", apiUrl);
-      const response = await fetch(apiUrl);
+
+      // 3. Fetch with Ngrok Header to bypass warning page
+      const response = await fetch(apiUrl, {
+        method: 'GET',
+        headers: {
+          'ngrok-skip-browser-warning': 'true',
+          'Accept': 'application/json'
+        }
+      });
+      
       const data = await response.json();
+      console.log("CinePro Response:", data);
 
       // CinePro usually returns an object with a "sources" array or a direct array
       const sources = data.sources || data;
       
       if (sources && sources.length > 0) {
-        // Grab the highest quality stream (usually the first one)
         const streamUrl = sources[0].url; 
 
         router.push({ 
