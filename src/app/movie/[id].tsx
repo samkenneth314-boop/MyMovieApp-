@@ -9,8 +9,8 @@ import { useTheme } from '../../context/ThemeContext';
 const API_KEY = '2a8be055490d46c1bd52f6befac96d9d'; 
 const { width } = Dimensions.get('window');
 
-// 👇 REPLACE THIS WITH YOUR LAPTOP'S ACTUAL IP AND PORT
-const CINEPRO_URL = 'http://192.168.0.100:3000'; 
+// 👇 PASTE YOUR NGROK LINK HERE (Make sure there is no trailing slash at the end)
+const CINEPRO_URL = 'https://april-strongbox-subway.ngrok-free.dev'; 
 
 export default function MediaDetails() {
   const { id, type = 'movie' } = useLocalSearchParams(); 
